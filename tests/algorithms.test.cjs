@@ -286,3 +286,71 @@ test("Bộ chuyển đổi kiểm tra Hex và Unicode", () => {
   assert.throws(() => encodeText("\uD800"), /Unicode/);
   assert.throws(() => decodeText(new Uint8Array([0xFF])), TypeError);
 });
+
+test("RSA từ chối e khiến mọi bản rõ trùng bản mã", () => {
+  assert.throws(() => rsa.makeKeys("61", "53", "781"), /c = m/);
+  // Quét mọi e của p=61, q=53: e nào được chấp nhận đều phải làm đổi ít nhất một bản rõ thử nghiệm.
+  for (let e = 2; e < 3120; e++) {
+    let keys;
+    try {
+      keys = rsa.makeKeys("61", "53", String(e));
+    } catch {
+      continue;
+    }
+    const same = [0n, 1n, 2n, 5n, 65n, 1000n, 3000n].filter(m => rsa.run(String(m), keys, "integer", "encrypt").display === String(m));
+    assert.ok(same.length < 7, "e = " + e + " làm mọi bản rõ thử nghiệm không đổi");
+  }
+});
+
+test("RSA cảnh báo khi d trùng e", () => {
+  assert.deepEqual(textbook.warnings, []);
+  const keys = rsa.makeKeys("61", "53", "3119");
+  assert.equal(keys.d, keys.e);
+  assert.equal(keys.warnings.length, 1);
+  assert.match(keys.warnings[0], /d trùng e/);
+});
+
+test("RSA giải mã văn bản bỏ qua dấu phân cách thừa", () => {
+  const cipher = rsa.run("65", textbook, "integer", "encrypt").display;
+  for (const source of [cipher + ",", " " + cipher + " ", ",\n" + cipher + ",,", cipher + ", " + cipher + ","]) {
+    const expected = source.includes(", " + cipher) ? "AA" : "A";
+    assert.equal(rsa.run(source, textbook, "text", "decrypt").display, expected);
+  }
+  assert.throws(() => rsa.run(" , ,", textbook, "text", "decrypt"), /UTF-8 hoặc dãy số/);
+  assert.throws(() => rsa.run("x", textbook, "text", "decrypt"), /thập phân/);
+});
+
+test("Playfair chuyển tự các chữ Latin mở rộng thay vì bỏ im lặng", () => {
+  assert.equal(playfair.normalize("Straße"), "STRASSE");
+  assert.equal(playfair.normalize("Øre Ærø Łódź"), "OREAEROLODZ");
+  assert.equal(playfair.normalize("\uFF21\uFF22\uFF23"), "ABC");
+  assert.equal(playfair.normalize("\uFB01sh"), "FISH");
+  assert.equal(playfair.normalize("Đồ án"), "DOAN");
+});
+
+test("Playfair đếm ký tự có nghĩa bị bỏ và không tính dấu câu", () => {
+  assert.equal(playfair.run("Hello, World!", "MONARCHY", "encrypt").dropped, 0);
+  assert.equal(playfair.run("Hello 42 \uD83D\uDE42 World", "MONARCHY", "encrypt").dropped, 3);
+  assert.equal(playfair.run(playfair.run("Hello", "MONARCHY", "encrypt").output, "MONARCHY", "decrypt").dropped, 0);
+});
+
+test("DES cảnh báo khóa yếu và bán yếu", () => {
+  const weak = ["0101010101010101", "FEFEFEFEFEFEFEFE", "E0E0E0E0F1F1F1F1", "1F1F1F1F0E0E0E0E"];
+  const semiWeak = ["01FE01FE01FE01FE", "FE01FE01FE01FE01", "1FE01FE00EF10EF1", "E01FE01FF10EF10E",
+    "01E001E001F101F1", "E001E001F101F101", "1FFE1FFE0EFE0EFE", "FE1FFE1FFE0EFE0E",
+    "011F011F010E010E", "1F011F010E010E01", "E0FEE0FEF1FEF1FE", "FEE0FEE0FEF1FEF1"];
+  for (const hex of weak) assert.match(des.makeCipher(fromHex(hex)).warnings[0], /khóa yếu/, hex);
+  for (const hex of semiWeak) assert.match(des.makeCipher(fromHex(hex)).warnings[0], /bán yếu/, hex);
+  assert.deepEqual(des.makeCipher(desKey).warnings, []);
+  // Khóa toàn 0 trùng khóa yếu 0101010101010101 vì DES bỏ qua bit chẵn lẻ.
+  assert.equal(des.makeCipher(fromHex("0000000000000000")).warnings.length, 1);
+});
+
+test("Khóa DES yếu thật sự tự nghịch đảo và cảnh báo đi qua blocks.run", () => {
+  const options = { algorithm: "des", key: fromHex("0101010101010101"), mode: "ecb", padding: "none" };
+  const once = blocks.run({ ...options, input: desPlain, direction: "encrypt" });
+  assert.equal(once.warnings.length, 1);
+  assert.deepEqual(blocks.run({ ...options, input: once.output, direction: "encrypt" }).output, desPlain);
+  assert.deepEqual(blocks.run({ ...options, algorithm: "aes", key: new Uint8Array(16), input: new Uint8Array(16), direction: "encrypt" }).warnings, []);
+});
+

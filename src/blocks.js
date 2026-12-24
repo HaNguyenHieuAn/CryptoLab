@@ -45,7 +45,8 @@
       return trace;
     }
 
-    return { output: final, blocks, rounds, blockSize, paddingBytes, traceBlock };
+    const warnings = cipher.warnings ?? [];
+    return { output: final, blocks, rounds, blockSize, paddingBytes, warnings, traceBlock };
   }
 
   lab.blocks = { run };

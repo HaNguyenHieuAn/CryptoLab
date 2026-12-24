@@ -3,7 +3,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const project = fileURLToPath(new URL("../", import.meta.url));
-const target = resolve(process.argv[2] ?? resolve(project, "dist", "CryptoLab.html"));
+// Mặc định ghi đè CryptoLab.html ở thư mục gốc, là bản độc lập được đưa vào repository.
+const target = resolve(process.argv[2] ?? resolve(project, "CryptoLab.html"));
 const template = await readFile(resolve(project, "index.html"), "utf8");
 const cssTag = '<link rel="stylesheet" href="assets/lab.css">';
 if (!template.includes(cssTag)) throw new Error("Không tìm thấy liên kết CSS trong index.html.");

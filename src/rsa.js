@@ -51,7 +51,15 @@
     const derivation = extendedGcd(e, phi);
     if (derivation.gcd !== 1n) throw new Error("e và φ(n) phải nguyên tố cùng nhau (gcd = 1).");
     const d = (derivation.coefficient % phi + phi) % phi;
-    return { p, q, n, phi, e, d, derivation, publicKey: [n, e], privateKey: [n, d] };
+    // Nếu e ≡ 1 theo cả p − 1 và q − 1 thì m^e ≡ m (mod n) với mọi m, tức là không mã hóa gì cả.
+    if ((e - 1n) % (p - 1n) === 0n && (e - 1n) % (q - 1n) === 0n) {
+      throw new Error("e ≡ 1 (mod p − 1) và (mod q − 1) nên mọi bản rõ m đều có bản mã c = m. Hãy chọn e khác.");
+    }
+    const warnings = [];
+    if (d === e) {
+      warnings.push("d trùng e nên mã hóa và giải mã là cùng một phép tính. Nên chọn e khác để minh họa đúng vai trò hai khóa.");
+    }
+    return { p, q, n, phi, e, d, derivation, warnings, publicKey: [n, e], privateKey: [n, d] };
   }
 
   function powMod(value, exponent, modulus, steps) {
@@ -87,7 +95,9 @@
         if (bytes.length > maxTextBytes) throw new Error("Thông điệp RSA tối đa 512 byte UTF-8.");
         parts = Array.from(bytes, byte => BigInt(byte));
       } else {
-        const tokens = source.trim().split(/[\s,]+/);
+        // Bỏ phần tử rỗng do dấu phẩy hoặc khoảng trắng thừa ở đầu hoặc cuối.
+        const tokens = source.split(/[\s,]+/).filter(Boolean);
+        if (!tokens.length) throw new Error("Hãy nhập thông điệp UTF-8 hoặc dãy số bản mã.");
         if (tokens.length > maxTextBytes) throw new Error("Bản mã RSA tối đa 512 số.");
         parts = tokens.map(token => decimal(token, "Mỗi phần tử bản mã"));
       }

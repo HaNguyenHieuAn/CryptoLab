@@ -17,6 +17,11 @@
     node.hidden = !error;
   }
 
+  function showNotice(node, messages) {
+    node.textContent = messages.join(" ");
+    node.hidden = messages.length === 0;
+  }
+
   function setDirection(buttons, direction, read, submit, reverse) {
     for (const button of buttons) button.setAttribute("aria-pressed", String(read(button) === direction));
     submit.firstChild.textContent = names[direction] + " ";
@@ -87,5 +92,5 @@
     }));
   }
 
-  lab.ui = { element, showError, setDirection, copy, table, setOptions, dlRows };
+  lab.ui = { element, showError, showNotice, setDirection, copy, table, setOptions, dlRows };
 })();

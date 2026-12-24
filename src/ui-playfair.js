@@ -2,7 +2,7 @@
   "use strict";
 
   const lab = globalThis.CryptoLab;
-  const { element, showError, setDirection, copy, dlRows } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, dlRows } = lab.ui;
   const example = { key: "PLAYFAIR EXAMPLE", message: "Hide the gold in the tree stump" };
 
   function init() {
@@ -99,6 +99,8 @@
         get("result-note").textContent = encrypting
           ? result.steps.length + " cặp · " + fillerCount + " ký tự đệm"
           : "Giữ X/Q để bạn đối chiếu các ký tự đã chèn.";
+        showNotice(get("warning"), result.dropped
+          ? ["Đã bỏ " + result.dropped + " ký tự không thuộc bảng chữ Latin (chữ số, ký hiệu, chữ ngoài A–Z)."] : []);
         dlRows(get("prepared"), [
           ["Khóa bỏ trùng", result.matrix.keyLetters.join("")],
           ["Đã chuẩn hóa", result.normalized],

@@ -12,9 +12,24 @@
       decrypt: "Giữ hàng của mỗi chữ rồi đổi cột cho nhau." }
   };
 
+  // Các chữ Latin này không phân rã thành chữ cái cơ sở cộng dấu nên cần bảng ánh xạ riêng.
+  const transliteration = {
+    "Đ": "D", "đ": "D", "Ð": "D", "ð": "D", "Ø": "O", "ø": "O", "Ł": "L", "ł": "L",
+    "ß": "SS", "ẞ": "SS", "Æ": "AE", "æ": "AE", "Œ": "OE", "œ": "OE", "Þ": "TH", "þ": "TH", "ı": "I"
+  };
+
+  // Trả về văn bản đã chuẩn hóa và số ký tự có nghĩa (chữ, số, ký hiệu) bị bỏ vì ngoài bảng A–Z.
+  function prepare(value) {
+    // NFKD đổi chữ toàn chiều rộng, chữ ghép như "ﬁ" và tách dấu khỏi chữ cái.
+    const folded = value.normalize("NFKD").replace(/\p{M}/gu, "")
+      .replace(/[ĐđÐðØøŁłßẞÆæŒœÞþı]/gu, letter => transliteration[letter]);
+    const leftover = folded.replace(/[A-Za-z]/g, "");
+    const dropped = Array.from(leftover).filter(character => /[^\s\p{P}]/u.test(character)).length;
+    return { text: folded.replace(/[^A-Za-z]/g, "").toUpperCase().replaceAll("J", "I"), dropped };
+  }
+
   function normalize(value) {
-    return value.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "D")
-      .replace(/[^A-Za-z]/g, "").toUpperCase().replaceAll("J", "I");
+    return prepare(value).text;
   }
 
   function makeMatrix(key) {
@@ -87,7 +102,8 @@
     }
     const matrix = makeMatrix(key);
     const encrypting = direction === "encrypt";
-    const cleaned = encrypting ? normalize(message) : message.replace(/\s/g, "");
+    const prepared = encrypting ? prepare(message) : undefined;
+    const cleaned = encrypting ? prepared.text : message.replace(/\s/g, "");
     const maximum = encrypting ? 1200 : 2400;
     if (!cleaned || cleaned.length > maximum) {
       throw new Error("Thông điệp Playfair cần từ 1 đến " + maximum.toLocaleString("vi-VN") + " chữ cái.");
@@ -100,6 +116,7 @@
     const steps = pairs.map(pair => transformPair(matrix, pair, direction));
     return {
       matrix, normalized, steps,
+      dropped: prepared ? prepared.dropped : 0,
       prepared: pairs.map(pair => pair.input).join(""),
       output: steps.map(step => step.output).join("")
     };

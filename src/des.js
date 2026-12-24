@@ -152,6 +152,14 @@
   function makeCipher(key) {
     if (key.length !== 8) throw new Error("Khóa DES cần đúng 8 byte.");
     const keys = keySchedule(key);
+    // Khóa yếu có cả 16 khóa con giống nhau, khóa bán yếu chỉ có 2 khóa con khác nhau.
+    const distinctSubkeys = new Set(keys).size;
+    const warnings = [];
+    if (distinctSubkeys === 1) {
+      warnings.push("Đây là khóa yếu của DES: cả 16 khóa con giống nhau nên mã hóa hai lần sẽ trả về bản rõ ban đầu.");
+    } else if (distinctSubkeys === 2) {
+      warnings.push("Đây là khóa bán yếu của DES: chỉ có 2 khóa con khác nhau và tồn tại một khóa khác dùng để giải mã bản mã này.");
+    }
 
     function transform(block, decrypt, trace) {
       if (block.length !== 8) throw new Error("Một khối DES cần đúng 8 byte.");
@@ -175,7 +183,7 @@
       return asBlock(output);
     }
 
-    return { blockSize: 8, rounds: 16, transform };
+    return { blockSize: 8, rounds: 16, warnings, transform };
   }
 
   lab.des = { makeCipher };

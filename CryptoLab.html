@@ -175,6 +175,10 @@ form > .field-note { margin: 0 0 12px; }
   padding: 9px 11px; margin: 0 0 11px; border: 1px solid #e6c8bd; border-radius: 8px;
   background: #fff4ef; color: #7c3423; font-size: 12px; font-weight: 650;
 }
+.notice {
+  padding: 8px 10px; margin: 8px 0 0; border: 1px solid #e3d29a; border-radius: 8px;
+  background: #fff9e1; color: #6b5310; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
 .result {
   margin-top: 16px; padding: 11px 13px 10px; min-width: 0;
   border: 1px solid #c9dfc6; border-radius: 9px; background: #edf6eb;
@@ -421,6 +425,7 @@ dialog::backdrop { background: #162a21a6; }
               <div class="result-head"><h3 id="pf-result-label">Bản mã</h3><button class="btn btn-quiet btn-small" id="pf-copy" type="button">Sao chép</button></div>
               <pre id="pf-output" class="output" tabindex="0" aria-label="Kết quả Playfair"></pre>
               <p id="pf-result-note" class="result-note"></p>
+              <p id="pf-warning" class="notice" role="status" hidden></p>
               <button class="text-btn" id="pf-reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
               <details class="detail"><summary>Chuẩn hóa và chia cặp</summary><dl id="pf-prepared" class="hex-list"></dl></details>
             </div>
@@ -480,6 +485,7 @@ dialog::backdrop { background: #162a21a6; }
               <div><p>Khóa công khai (n, e)</p><code id="rsa-public"></code><small>Dùng để mã hóa</small></div>
               <div><p>Khóa bí mật (n, d)</p><code id="rsa-private"></code><small>Dùng để giải mã</small></div>
             </div>
+            <p id="rsa-key-warning" class="notice" role="status" hidden></p>
           </article>
           <article class="card">
             <div class="card-heading"><h2>Quy trình tạo khóa</h2></div>
@@ -516,6 +522,7 @@ dialog::backdrop { background: #162a21a6; }
             <div id="rsa-result" class="result" hidden>
               <div class="result-head"><h3 id="rsa-result-label">Bản mã</h3><button class="btn btn-quiet btn-small" id="rsa-copy" type="button">Sao chép</button></div>
               <pre id="rsa-output" class="output" tabindex="0" aria-label="Kết quả RSA"></pre>
+              <p id="rsa-warning" class="notice" role="status" hidden></p>
               <button class="text-btn" id="rsa-reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
             </div>
           </article>
@@ -581,6 +588,7 @@ dialog::backdrop { background: #162a21a6; }
                 <div class="result-head"><h3 data-id="result-label">Bản mã</h3><button class="btn btn-quiet btn-small" data-id="copy" type="button">Sao chép</button></div>
                 <pre data-id="output" class="output" tabindex="0" aria-label="Kết quả mã khối"></pre>
                 <p data-id="result-note" class="result-note"></p>
+                <p data-id="warning" class="notice" role="status" hidden></p>
                 <button class="text-btn" data-id="reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
               </div>
             </article>
@@ -706,9 +714,24 @@ dialog::backdrop { background: #162a21a6; }
       decrypt: "Giữ hàng của mỗi chữ rồi đổi cột cho nhau." }
   };
 
+  // Các chữ Latin này không phân rã thành chữ cái cơ sở cộng dấu nên cần bảng ánh xạ riêng.
+  const transliteration = {
+    "Đ": "D", "đ": "D", "Ð": "D", "ð": "D", "Ø": "O", "ø": "O", "Ł": "L", "ł": "L",
+    "ß": "SS", "ẞ": "SS", "Æ": "AE", "æ": "AE", "Œ": "OE", "œ": "OE", "Þ": "TH", "þ": "TH", "ı": "I"
+  };
+
+  // Trả về văn bản đã chuẩn hóa và số ký tự có nghĩa (chữ, số, ký hiệu) bị bỏ vì ngoài bảng A–Z.
+  function prepare(value) {
+    // NFKD đổi chữ toàn chiều rộng, chữ ghép như "ﬁ" và tách dấu khỏi chữ cái.
+    const folded = value.normalize("NFKD").replace(/\p{M}/gu, "")
+      .replace(/[ĐđÐðØøŁłßẞÆæŒœÞþı]/gu, letter => transliteration[letter]);
+    const leftover = folded.replace(/[A-Za-z]/g, "");
+    const dropped = Array.from(leftover).filter(character => /[^\s\p{P}]/u.test(character)).length;
+    return { text: folded.replace(/[^A-Za-z]/g, "").toUpperCase().replaceAll("J", "I"), dropped };
+  }
+
   function normalize(value) {
-    return value.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/gi, "D")
-      .replace(/[^A-Za-z]/g, "").toUpperCase().replaceAll("J", "I");
+    return prepare(value).text;
   }
 
   function makeMatrix(key) {
@@ -781,7 +804,8 @@ dialog::backdrop { background: #162a21a6; }
     }
     const matrix = makeMatrix(key);
     const encrypting = direction === "encrypt";
-    const cleaned = encrypting ? normalize(message) : message.replace(/\s/g, "");
+    const prepared = encrypting ? prepare(message) : undefined;
+    const cleaned = encrypting ? prepared.text : message.replace(/\s/g, "");
     const maximum = encrypting ? 1200 : 2400;
     if (!cleaned || cleaned.length > maximum) {
       throw new Error("Thông điệp Playfair cần từ 1 đến " + maximum.toLocaleString("vi-VN") + " chữ cái.");
@@ -794,6 +818,7 @@ dialog::backdrop { background: #162a21a6; }
     const steps = pairs.map(pair => transformPair(matrix, pair, direction));
     return {
       matrix, normalized, steps,
+      dropped: prepared ? prepared.dropped : 0,
       prepared: pairs.map(pair => pair.input).join(""),
       output: steps.map(step => step.output).join("")
     };
@@ -856,7 +881,15 @@ dialog::backdrop { background: #162a21a6; }
     const derivation = extendedGcd(e, phi);
     if (derivation.gcd !== 1n) throw new Error("e và φ(n) phải nguyên tố cùng nhau (gcd = 1).");
     const d = (derivation.coefficient % phi + phi) % phi;
-    return { p, q, n, phi, e, d, derivation, publicKey: [n, e], privateKey: [n, d] };
+    // Nếu e ≡ 1 theo cả p − 1 và q − 1 thì m^e ≡ m (mod n) với mọi m, tức là không mã hóa gì cả.
+    if ((e - 1n) % (p - 1n) === 0n && (e - 1n) % (q - 1n) === 0n) {
+      throw new Error("e ≡ 1 (mod p − 1) và (mod q − 1) nên mọi bản rõ m đều có bản mã c = m. Hãy chọn e khác.");
+    }
+    const warnings = [];
+    if (d === e) {
+      warnings.push("d trùng e nên mã hóa và giải mã là cùng một phép tính. Nên chọn e khác để minh họa đúng vai trò hai khóa.");
+    }
+    return { p, q, n, phi, e, d, derivation, warnings, publicKey: [n, e], privateKey: [n, d] };
   }
 
   function powMod(value, exponent, modulus, steps) {
@@ -892,7 +925,9 @@ dialog::backdrop { background: #162a21a6; }
         if (bytes.length > maxTextBytes) throw new Error("Thông điệp RSA tối đa 512 byte UTF-8.");
         parts = Array.from(bytes, byte => BigInt(byte));
       } else {
-        const tokens = source.trim().split(/[\s,]+/);
+        // Bỏ phần tử rỗng do dấu phẩy hoặc khoảng trắng thừa ở đầu hoặc cuối.
+        const tokens = source.split(/[\s,]+/).filter(Boolean);
+        if (!tokens.length) throw new Error("Hãy nhập thông điệp UTF-8 hoặc dãy số bản mã.");
         if (tokens.length > maxTextBytes) throw new Error("Bản mã RSA tối đa 512 số.");
         parts = tokens.map(token => decimal(token, "Mỗi phần tử bản mã"));
       }
@@ -1072,6 +1107,14 @@ dialog::backdrop { background: #162a21a6; }
   function makeCipher(key) {
     if (key.length !== 8) throw new Error("Khóa DES cần đúng 8 byte.");
     const keys = keySchedule(key);
+    // Khóa yếu có cả 16 khóa con giống nhau, khóa bán yếu chỉ có 2 khóa con khác nhau.
+    const distinctSubkeys = new Set(keys).size;
+    const warnings = [];
+    if (distinctSubkeys === 1) {
+      warnings.push("Đây là khóa yếu của DES: cả 16 khóa con giống nhau nên mã hóa hai lần sẽ trả về bản rõ ban đầu.");
+    } else if (distinctSubkeys === 2) {
+      warnings.push("Đây là khóa bán yếu của DES: chỉ có 2 khóa con khác nhau và tồn tại một khóa khác dùng để giải mã bản mã này.");
+    }
 
     function transform(block, decrypt, trace) {
       if (block.length !== 8) throw new Error("Một khối DES cần đúng 8 byte.");
@@ -1095,7 +1138,7 @@ dialog::backdrop { background: #162a21a6; }
       return asBlock(output);
     }
 
-    return { blockSize: 8, rounds: 16, transform };
+    return { blockSize: 8, rounds: 16, warnings, transform };
   }
 
   lab.des = { makeCipher };
@@ -1298,7 +1341,8 @@ dialog::backdrop { background: #162a21a6; }
       return trace;
     }
 
-    return { output: final, blocks, rounds, blockSize, paddingBytes, traceBlock };
+    const warnings = cipher.warnings ?? [];
+    return { output: final, blocks, rounds, blockSize, paddingBytes, warnings, traceBlock };
   }
 
   lab.blocks = { run };
@@ -1322,6 +1366,11 @@ dialog::backdrop { background: #162a21a6; }
   function showError(node, error) {
     node.textContent = error ? error.message : "";
     node.hidden = !error;
+  }
+
+  function showNotice(node, messages) {
+    node.textContent = messages.join(" ");
+    node.hidden = messages.length === 0;
   }
 
   function setDirection(buttons, direction, read, submit, reverse) {
@@ -1394,7 +1443,7 @@ dialog::backdrop { background: #162a21a6; }
     }));
   }
 
-  lab.ui = { element, showError, setDirection, copy, table, setOptions, dlRows };
+  lab.ui = { element, showError, showNotice, setDirection, copy, table, setOptions, dlRows };
 })();
 </script>
 <script>
@@ -1402,7 +1451,7 @@ dialog::backdrop { background: #162a21a6; }
   "use strict";
 
   const lab = globalThis.CryptoLab;
-  const { element, showError, setDirection, copy, dlRows } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, dlRows } = lab.ui;
   const example = { key: "PLAYFAIR EXAMPLE", message: "Hide the gold in the tree stump" };
 
   function init() {
@@ -1499,6 +1548,8 @@ dialog::backdrop { background: #162a21a6; }
         get("result-note").textContent = encrypting
           ? result.steps.length + " cặp · " + fillerCount + " ký tự đệm"
           : "Giữ X/Q để bạn đối chiếu các ký tự đã chèn.";
+        showNotice(get("warning"), result.dropped
+          ? ["Đã bỏ " + result.dropped + " ký tự không thuộc bảng chữ Latin (chữ số, ký hiệu, chữ ngoài A–Z)."] : []);
         dlRows(get("prepared"), [
           ["Khóa bỏ trùng", result.matrix.keyLetters.join("")],
           ["Đã chuẩn hóa", result.normalized],
@@ -1567,7 +1618,7 @@ dialog::backdrop { background: #162a21a6; }
   "use strict";
 
   const lab = globalThis.CryptoLab;
-  const { element, showError, setDirection, copy, table, setOptions } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, table, setOptions } = lab.ui;
 
   function init() {
     const box = document.getElementById("panel-rsa");
@@ -1589,6 +1640,7 @@ dialog::backdrop { background: #162a21a6; }
       keys = undefined;
       showError(get("key-error"));
       get("key-summary").hidden = true;
+      showNotice(get("key-warning"), []);
       get("key-trace").hidden = true;
       get("key-empty").hidden = false;
       clearResult();
@@ -1617,6 +1669,7 @@ dialog::backdrop { background: #162a21a6; }
         get("euclid").replaceChildren(table(["a", "b", "Thương", "Số dư"],
           keys.derivation.steps.map(step => [step.a, step.b, step.quotient, step.remainder])));
         get("key-summary").hidden = false;
+        showNotice(get("key-warning"), keys.warnings);
         get("key-trace").hidden = false;
         get("key-empty").hidden = true;
       } catch (error) {
@@ -1646,6 +1699,8 @@ dialog::backdrop { background: #162a21a6; }
         result = lab.rsa.run(get("input").value, keys, get("format").value, direction);
         get("result-label").textContent = direction === "encrypt" ? "Bản mã" : "Bản rõ";
         get("output").textContent = result.display;
+        showNotice(get("warning"), get("format").value === "text" && direction === "encrypt"
+          ? ["Chế độ UTF-8 mã hóa từng byte riêng lẻ nên cùng một byte luôn ra cùng một bản mã, dễ bị phân tích tần suất. Chỉ dùng để minh họa."] : []);
         setOptions(get("item"), result.values.map((unit, i) => "Phần tử " + (i + 1) + " · " + unit.input));
         get("result").hidden = false;
         get("calc").hidden = false;
@@ -1719,7 +1774,7 @@ dialog::backdrop { background: #162a21a6; }
 
   const lab = globalThis.CryptoLab;
   const { fromHex, toHex, encodeText, decodeText, randomBytes } = lab.bytes;
-  const { element, showError, setDirection, copy, setOptions, dlRows } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, setOptions, dlRows } = lab.ui;
   const configurations = {
     des: {
       title: "DES", size: 8,
@@ -1970,6 +2025,7 @@ dialog::backdrop { background: #162a21a6; }
         get("result-label").textContent = decrypt ? "Bản rõ " + (outputFormat === "hex" ? "Hex" : "UTF-8") : "Bản mã Hex";
         get("output").textContent = display;
         get("result-note").textContent = note;
+        showNotice(get("warning"), computed.warnings);
         setOptions(get("block"), result.blocks.map((_, index) => "Khối " + (index + 1) + " / " + result.blocks.length));
         showBlock();
         get("trace").hidden = false;

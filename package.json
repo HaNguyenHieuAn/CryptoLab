@@ -1,0 +1,12 @@
+{
+  "name": "cryptolab",
+  "version": "1.1.0",
+  "description": "Phòng thí nghiệm mã hóa Playfair, RSA, DES và AES chạy trong trình duyệt.",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/build.mjs",
+    "serve": "python -m http.server 8000 --bind 127.0.0.1"
+  }
+}

@@ -57,8 +57,8 @@ node --test tests/algorithms.test.cjs
 node tools/build.mjs
 ```
 
-- Lệnh đầu chạy 38 ca kiểm thử, bao gồm vector đối chiếu, giải mã ngược, trạng thái trung gian và dữ liệu sai định dạng.
-- Lệnh thứ hai tạo `dist/CryptoLab.html`. Mở tệp này trong trình duyệt để dùng bản gộp CSS và JavaScript.
+- Lệnh đầu chạy các ca kiểm thử, bao gồm vector đối chiếu, giải mã ngược, trạng thái trung gian, dữ liệu sai định dạng và việc `CryptoLab.html` khớp bản build từ mã nguồn. Có thể dùng `npm test`.
+- Lệnh thứ hai ghi đè `CryptoLab.html` ở thư mục gốc. Mở tệp này trong trình duyệt để dùng bản gộp CSS và JavaScript. Có thể dùng `npm run build`. Phải chạy lại sau mỗi lần sửa `src/`, `assets/` hoặc `index.html`.
 
 ## Cấu trúc mã nguồn
 
@@ -70,6 +70,8 @@ node tools/build.mjs
 | `src/ui-*.js`, `src/main.js` | Đọc biểu mẫu, điều hướng và hiển thị kết quả. |
 | `tests/algorithms.test.cjs` | Kiểm thử lõi thuật toán và dữ liệu biên. |
 | `tools/build.mjs` | Tạo tệp HTML chạy độc lập. |
+| `tests/bundle.test.cjs` | Kiểm tra `CryptoLab.html` khớp bản build mới. |
+| `package.json`, `.github/workflows/test.yml` | Lệnh `npm test`, `npm run build` và kiểm thử tự động trên GitHub. |
 
 Mô phỏng phục vụ học tập với dữ liệu mẫu. Khóa và trạng thái trung gian được hiển thị trực tiếp để người học đối chiếu.
 

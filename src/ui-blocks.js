@@ -3,7 +3,7 @@
 
   const lab = globalThis.CryptoLab;
   const { fromHex, toHex, encodeText, decodeText, randomBytes } = lab.bytes;
-  const { element, showError, setDirection, copy, setOptions, dlRows } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, setOptions, dlRows } = lab.ui;
   const configurations = {
     des: {
       title: "DES", size: 8,
@@ -254,6 +254,7 @@
         get("result-label").textContent = decrypt ? "Bản rõ " + (outputFormat === "hex" ? "Hex" : "UTF-8") : "Bản mã Hex";
         get("output").textContent = display;
         get("result-note").textContent = note;
+        showNotice(get("warning"), computed.warnings);
         setOptions(get("block"), result.blocks.map((_, index) => "Khối " + (index + 1) + " / " + result.blocks.length));
         showBlock();
         get("trace").hidden = false;

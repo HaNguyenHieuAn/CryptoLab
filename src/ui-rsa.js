@@ -2,7 +2,7 @@
   "use strict";
 
   const lab = globalThis.CryptoLab;
-  const { element, showError, setDirection, copy, table, setOptions } = lab.ui;
+  const { element, showError, showNotice, setDirection, copy, table, setOptions } = lab.ui;
 
   function init() {
     const box = document.getElementById("panel-rsa");
@@ -24,6 +24,7 @@
       keys = undefined;
       showError(get("key-error"));
       get("key-summary").hidden = true;
+      showNotice(get("key-warning"), []);
       get("key-trace").hidden = true;
       get("key-empty").hidden = false;
       clearResult();
@@ -52,6 +53,7 @@
         get("euclid").replaceChildren(table(["a", "b", "Thương", "Số dư"],
           keys.derivation.steps.map(step => [step.a, step.b, step.quotient, step.remainder])));
         get("key-summary").hidden = false;
+        showNotice(get("key-warning"), keys.warnings);
         get("key-trace").hidden = false;
         get("key-empty").hidden = true;
       } catch (error) {
@@ -81,6 +83,8 @@
         result = lab.rsa.run(get("input").value, keys, get("format").value, direction);
         get("result-label").textContent = direction === "encrypt" ? "Bản mã" : "Bản rõ";
         get("output").textContent = result.display;
+        showNotice(get("warning"), get("format").value === "text" && direction === "encrypt"
+          ? ["Chế độ UTF-8 mã hóa từng byte riêng lẻ nên cùng một byte luôn ra cùng một bản mã, dễ bị phân tích tần suất. Chỉ dùng để minh họa."] : []);
         setOptions(get("item"), result.values.map((unit, i) => "Phần tử " + (i + 1) + " · " + unit.input));
         get("result").hidden = false;
         get("calc").hidden = false;

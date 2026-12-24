@@ -68,6 +68,7 @@
               <div class="result-head"><h3 id="pf-result-label">Bản mã</h3><button class="btn btn-quiet btn-small" id="pf-copy" type="button">Sao chép</button></div>
               <pre id="pf-output" class="output" tabindex="0" aria-label="Kết quả Playfair"></pre>
               <p id="pf-result-note" class="result-note"></p>
+              <p id="pf-warning" class="notice" role="status" hidden></p>
               <button class="text-btn" id="pf-reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
               <details class="detail"><summary>Chuẩn hóa và chia cặp</summary><dl id="pf-prepared" class="hex-list"></dl></details>
             </div>
@@ -127,6 +128,7 @@
               <div><p>Khóa công khai (n, e)</p><code id="rsa-public"></code><small>Dùng để mã hóa</small></div>
               <div><p>Khóa bí mật (n, d)</p><code id="rsa-private"></code><small>Dùng để giải mã</small></div>
             </div>
+            <p id="rsa-key-warning" class="notice" role="status" hidden></p>
           </article>
           <article class="card">
             <div class="card-heading"><h2>Quy trình tạo khóa</h2></div>
@@ -163,6 +165,7 @@
             <div id="rsa-result" class="result" hidden>
               <div class="result-head"><h3 id="rsa-result-label">Bản mã</h3><button class="btn btn-quiet btn-small" id="rsa-copy" type="button">Sao chép</button></div>
               <pre id="rsa-output" class="output" tabindex="0" aria-label="Kết quả RSA"></pre>
+              <p id="rsa-warning" class="notice" role="status" hidden></p>
               <button class="text-btn" id="rsa-reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
             </div>
           </article>
@@ -228,6 +231,7 @@
                 <div class="result-head"><h3 data-id="result-label">Bản mã</h3><button class="btn btn-quiet btn-small" data-id="copy" type="button">Sao chép</button></div>
                 <pre data-id="output" class="output" tabindex="0" aria-label="Kết quả mã khối"></pre>
                 <p data-id="result-note" class="result-note"></p>
+                <p data-id="warning" class="notice" role="status" hidden></p>
                 <button class="text-btn" data-id="reverse" type="button">Dùng để giải mã <span aria-hidden="true">→</span></button>
               </div>
             </article>

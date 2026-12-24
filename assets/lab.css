@@ -167,6 +167,10 @@ form > .field-note { margin: 0 0 12px; }
   padding: 9px 11px; margin: 0 0 11px; border: 1px solid #e6c8bd; border-radius: 8px;
   background: #fff4ef; color: #7c3423; font-size: 12px; font-weight: 650;
 }
+.notice {
+  padding: 8px 10px; margin: 8px 0 0; border: 1px solid #e3d29a; border-radius: 8px;
+  background: #fff9e1; color: #6b5310; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere;
+}
 .result {
   margin-top: 16px; padding: 11px 13px 10px; min-width: 0;
   border: 1px solid #c9dfc6; border-radius: 9px; background: #edf6eb;
