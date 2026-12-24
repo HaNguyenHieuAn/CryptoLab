@@ -74,19 +74,3 @@ node tools/build.mjs
 | `package.json`, `.github/workflows/test.yml` | Lệnh `npm test`, `npm run build` và kiểm thử tự động trên GitHub. |
 
 Mô phỏng phục vụ học tập với dữ liệu mẫu. Khóa và trạng thái trung gian được hiển thị trực tiếp để người học đối chiếu.
-
-## Đưa lên GitHub
-
-1. Tạo một repository trống trên GitHub. Gói mã nguồn đã có `README.md` và `.gitignore`.
-2. Mở PowerShell hoặc Git Bash trong thư mục `CryptoLab/` vừa giải nén. Chạy các lệnh dưới đây sau khi thay `TEN_TAI_KHOAN` và `TEN_REPO` trong URL bằng thông tin của repository.
-
-```sh
-git init -b main
-git add .
-git status --short
-git commit -m "Khoi tao du an CryptoLab"
-git remote add origin https://github.com/TEN_TAI_KHOAN/TEN_REPO.git
-git push -u origin main
-```
-
-Repository sẽ hiển thị README từ thư mục gốc. Khi GitHub yêu cầu đăng nhập hoặc xác thực, làm theo hướng dẫn của Git trên máy. [Tài liệu GitHub về đưa mã nguồn có sẵn lên repository](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github)
